@@ -151,3 +151,22 @@ def test_offset_checkpoint_metadata_reuses_warmed_kernel(monkeypatch):
     torch.testing.assert_close(actual, expected, atol=0, rtol=0)
     torch.testing.assert_close(snapshots, expected_snapshot, atol=0, rtol=0)
     assert "chunk_gated_delta_rule_fwd_kernel_h_blockdim64" not in compiled
+
+
+def test_bf16_readout_preserves_cancelling_scores() -> None:
+    """Orthogonal keys leave two opposite values with scores 1 and 1 + 2^-9."""
+    device = current_platform.device_type
+    q = torch.zeros(1, 2, 1, HEAD_DIM, device=device, dtype=torch.bfloat16)
+    k = torch.zeros_like(q)
+    v = torch.ones_like(q)
+    q[:, 1, :, :2] = 1
+    q[:, 1, :, 2] = 1 / 32
+    k[:, 0, :, 0] = 1
+    k[:, 1, :, 1] = 1
+    k[:, 1, :, 2] = 1 / 16
+    v[:, 0] = -1
+    g = torch.zeros(1, 2, 1, device=device)
+    out, _ = chunk_gated_delta_rule(q, k, v, g, torch.ones_like(g), scale=1.0)
+    torch.testing.assert_close(
+        out[:, 1], torch.full_like(out[:, 1], 2**-9), rtol=0, atol=0
+    )
