@@ -62,6 +62,48 @@ def test_qsa_attention_batch_invariant(monkeypatch, fp8, prefill, batch):
     assert torch.equal(attend([row], prefill)[0], attend(rows, not prefill)[row])
 
 
+@pytest.mark.parametrize("visible", [512, 513])
+def test_qsa_selection_at_budget(monkeypatch, visible):
+    """The last block must survive both full selection and a tied cutoff."""
+    monkeypatch.setattr(envs, "VLLM_BATCH_INVARIANT", True)
+    q = torch.ones(3, 4, 64, dtype=torch.bfloat16, device="cuda")
+    cache = q.new_zeros(33, 16, 1, 64)
+    cache.view(-1, 64)[visible - 1] = 1
+    pages = torch.arange(33, dtype=torch.int32, device="cuda").repeat(3, 1)
+    counts = pages.new_tensor([0, 1, visible])
+    out = pages.new_empty(3, 512)
+    indexer_ops.qsa_select_paged_prefill(
+        q,
+        cache,
+        pages,
+        pages.new_tensor([0, 1, 2, 3]),
+        counts,
+        token_topk=2048,
+        compress_ratio=4,
+        max_query_len=1,
+        block_indices=out,
+        max_seq_len=visible * 4,
+    )
+    expected = torch.full_like(out, -1)
+    expected[1, 0] = 0
+    expected[2, :511] = torch.arange(511, device="cuda")
+    expected[2, 511] = visible - 1
+    assert torch.equal(out, expected)
+    out.fill_(-2)
+    indexer_ops.qsa_select_paged_decode(
+        q,
+        cache,
+        pages,
+        counts,
+        token_topk=2048,
+        compress_ratio=4,
+        decode_query_len=1,
+        block_indices=out,
+        max_seq_len=visible * 4,
+    )
+    assert torch.equal(out, expected)
+
+
 def topk(logits, lens):
     out = torch.empty(len(lens), 512, dtype=torch.int32, device="cuda")
     ws = torch.empty(1 << 20, dtype=torch.uint8, device="cuda")

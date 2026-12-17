@@ -640,6 +640,16 @@ def _topk(
     )
 
 
+def _select_all_blocks(
+    visible_blocks: torch.Tensor, block_indices: torch.Tensor
+) -> None:
+    # When every visible block fits, the invariant order is ascending block ID.
+    ids = torch.arange(
+        block_indices.shape[1], dtype=torch.int32, device=block_indices.device
+    )
+    block_indices.copy_(torch.where(ids < visible_blocks[:, None], ids, -1))
+
+
 def qsa_select_paged_decode(
     q: torch.Tensor,
     k_cache: torch.Tensor,
@@ -650,6 +660,8 @@ def qsa_select_paged_decode(
     decode_query_len: int,
     block_indices: torch.Tensor,
     topk_backend: str = "auto",
+    *,
+    max_seq_len: int | None = None,
 ) -> None:
     """Score and select compressed blocks for a request-major decode batch.
 
@@ -668,6 +680,7 @@ def qsa_select_paged_decode(
         decode_query_len: Number of query tokens per request.
         block_indices: Compressed-index output buffer.
         topk_backend: One of QSA_TOPK_BACKENDS.
+        max_seq_len: Upper bound on context length, including all graph replays.
 
     """
     assert token_topk % compress_ratio == 0
@@ -677,6 +690,13 @@ def qsa_select_paged_decode(
     num_requests = q.shape[0] // decode_query_len
     assert page_table.shape[0] == num_requests
     assert visible_blocks.shape == (q.shape[0],)
+    if (
+        envs.VLLM_BATCH_INVARIANT
+        and max_seq_len is not None
+        and max_seq_len <= token_topk
+    ):
+        _select_all_blocks(visible_blocks, block_indices)
+        return
 
     columns = page_table.shape[1] * k_cache.shape[1]
     logits = torch.empty((q.shape[0], columns), dtype=torch.float32, device=q.device)
@@ -754,6 +774,9 @@ def qsa_select_paged_prefill(
     assert token_topk % compress_ratio == 0
     assert block_indices.shape == (q.shape[0], token_topk // compress_ratio)
     assert q.dtype == k_cache.dtype, "Q and the compressed K cache must match"
+    if envs.VLLM_BATCH_INVARIANT and max_seq_len <= token_topk:
+        _select_all_blocks(visible_blocks, block_indices)
+        return
     rows = q.shape[0]
     logits_width = qsa_prefill_logits_width(
         max_seq_len, compress_ratio, page_table.shape[1] * k_cache.shape[1]
