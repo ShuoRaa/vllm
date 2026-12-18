@@ -20,7 +20,7 @@ for r in (1, 2, 3):
 
 words = "the quick brown fox jumps over lazy dogs".split()
 tags = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
-for n, c in [(2500, 1), (2500, 16), (4096, 1), (20480, 1), (118336, 1), (130944, 1), (262016, 1)]:
+for n, c in [(2500, 1), (2500, 16), (4096, 1), (20480, 1), (32640, 1), (65408, 1), (118336, 1), (130944, 1), (262016, 1)]:
     shared = "".join(" " + words[i % 8] for i in range(n))
     for k in (0, 1):
         with (root / f"n{n}-c{c}-{k}.jsonl").open("w") as f:

@@ -21,3 +21,9 @@ vllm serve /model --served-model-name qwen4 --host 127.0.0.1 --tensor-parallel-s
 For the length sweep use max-model-len 262145 and max-num-batched-tokens 16384. Run [make_inputs.py](make_inputs.py) in the benchmark container to generate the JSONL inputs. The cache reset endpoint was enabled for isolated testing. The length sweep resets cache at the start of each A/B/R triplet only. The commands in each report use the same filenames on both revisions.
 
 The synthetic text sweep preserves the requested token counts. It uses repeated words to make the token boundaries reproducible. Its inputs differ from the offline token-ID tests. One output token measures prefill and request overhead. Zero ITL and TPOT values in single-token reports carry no decode information.
+
+## Single-token length sweep
+
+### RTX 5090
+
+[CSV](5090.csv) · [2500-c1](length/5090-n2500-c1.md) · [2500-c16](length/5090-n2500-c16.md) · [4096-c1](length/5090-n4096-c1.md) · [20480-c1](length/5090-n20480-c1.md) · [32640-c1](length/5090-n32640-c1.md) · [65408-c1](length/5090-n65408-c1.md) · [118336-c1](length/5090-n118336-c1.md) · [130944-c1](length/5090-n130944-c1.md) · [262016-c1](length/5090-n262016-c1.md)
