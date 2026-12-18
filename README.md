@@ -27,3 +27,7 @@ The synthetic text sweep preserves the requested token counts. It uses repeated 
 ### RTX 5090
 
 [CSV](5090.csv) · [2500-c1](length/5090-n2500-c1.md) · [2500-c16](length/5090-n2500-c16.md) · [4096-c1](length/5090-n4096-c1.md) · [20480-c1](length/5090-n20480-c1.md) · [32640-c1](length/5090-n32640-c1.md) · [65408-c1](length/5090-n65408-c1.md) · [118336-c1](length/5090-n118336-c1.md) · [130944-c1](length/5090-n130944-c1.md) · [262016-c1](length/5090-n262016-c1.md)
+
+### RTX 4090
+
+[CSV](4090.csv) · [2500-c1](length/4090-n2500-c1.md) · [2500-c16](length/4090-n2500-c16.md) · [4096-c1](length/4090-n4096-c1.md) · [20480-c1](length/4090-n20480-c1.md) · [32640-c1](length/4090-n32640-c1.md) · [65408-c1](length/4090-n65408-c1.md) · [118336-c1](length/4090-n118336-c1.md) · [130944-c1](length/4090-n130944-c1.md) · [262016-c1](length/4090-n262016-c1.md)
